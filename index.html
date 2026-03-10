@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Word Quiz 🌟</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+html, body {
+  height: 100%; width: 100%; overflow: hidden;
+  font-family: 'Nunito', sans-serif; background: #f0f4ff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── SCREEN SYSTEM ── */
+.screen {
+  display: none; position: fixed; inset: 0;
+  padding-top: var(--safe-top); padding-bottom: var(--safe-bot);
+}
+.screen.active { display: flex; flex-direction: column; }
+
+/* ── HOME ── */
+#homeScreen { background: #f0f4ff; overflow-y: auto; align-items: stretch; }
+
+.home-hdr {
+  text-align: center; padding: 20px 16px 14px; flex-shrink: 0;
+  background: linear-gradient(180deg,#e4e9ff 0%,#f0f4ff 100%);
+}
+.home-hdr h1 { font-family:'Baloo 2',cursive; font-size: 2rem; color: #2d3a6b; }
+.home-hdr p  { color: #6b7eb8; font-size: 0.88rem; margin-top: 2px; }
+.stars-pill  {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #fff8e1; border: 2px solid #ffe082; border-radius: 50px;
+  padding: 4px 14px; font-weight: 900; color: #f57f17; font-size: 0.95rem; margin-top: 8px;
+}
+
+.topic-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 12px 12px 20px;
+}
+.topic-card {
+  border-radius: 20px; padding: 20px 10px 14px; text-align: center;
+  border: 3px solid transparent; cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s; user-select: none;
+}
+.topic-card:active { transform: scale(0.95); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.topic-icon { font-size: 2.6rem; display: block; margin-bottom: 6px; }
+.topic-name { font-family:'Baloo 2',cursive; font-size: 1rem; font-weight: 800; display: block; }
+.topic-count { font-size: 0.7rem; opacity: 0.65; margin-top: 2px; display: block; }
+
+.t-weather { background:#e3f2fd; border-color:#90caf9; color:#0d47a1; }
+.t-fruit   { background:#fce4ec; border-color:#f48fb1; color:#880e4f; }
+.t-veggies { background:#e8f5e9; border-color:#a5d6a7; color:#1b5e20; }
+.t-food    { background:#fff3e0; border-color:#ffcc80; color:#e65100; }
+.t-clothes { background:#e0f7fa; border-color:#80deea; color:#006064; }
+.t-body    { background:#f3e5f5; border-color:#ce93d8; color:#4a148c; }
+.t-sweet   { background:#fff8e1; border-color:#ffe082; color:#f57f17; }
+
+/* ── QUIZ ── */
+#quizScreen { background: white; }
+
+.q-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 6px; flex-shrink: 0; gap: 8px;
+}
+.q-back {
+  background: #f0f4ff; border: none; border-radius: 50px;
+  padding: 8px 14px; font-family:'Nunito',sans-serif; font-weight: 700;
+  font-size: 0.85rem; color: #5563a8; cursor: pointer;
+}
+.q-back:active { background: #dde3f7; }
+.q-badge {
+  font-family:'Baloo 2',cursive; font-size: 0.95rem; font-weight: 800;
+  padding: 5px 14px; border-radius: 50px; flex: 1; text-align: center;
+}
+.q-stars { font-weight: 900; font-size: 0.88rem; color: #f57f17;
+  background: #fff8e1; border: 1.5px solid #ffe082; border-radius: 50px; padding: 5px 12px; }
+
+.q-prog-wrap { height: 7px; background: #f0f4ff; flex-shrink: 0; overflow: hidden; }
+.q-prog-fill { height: 100%; border-radius: 0 4px 4px 0; transition: width 0.5s ease; }
+
+/* Word row */
+.q-word-area {
+  flex-shrink: 0; padding: 12px 16px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.q-lbl { font-size: 0.7rem; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: #b0c0dc; }
+.q-word-row { display: flex; align-items: center; gap: 10px; }
+.q-word {
+  font-family:'Baloo 2',cursive;
+  font-size: clamp(1.7rem, 7.5vw, 2.6rem);
+  font-weight: 800; color: #2d3a6b; letter-spacing: 1px; line-height: 1;
+}
+.q-speak {
+  width: 44px; height: 44px; border-radius: 50%; border: none;
+  font-size: 1.25rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+  color: white; flex-shrink: 0;
+}
+.q-speak:active { transform: scale(0.9); }
+.q-speak.speaking { animation: pulse 0.5s ease infinite alternate; }
+@keyframes pulse { from{transform:scale(1)} to{transform:scale(1.15)} }
+
+/* Options — flex-grow fills remaining space */
+.q-opts-wrap {
+  flex: 1; min-height: 0;
+  display: flex; align-items: center;
+  padding: 6px 12px;
+}
+.q-opts {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 9px; width: 100%; height: 100%;
+}
+.opt-btn {
+  background: #f5f7ff; border: 2.5px solid #dde2f5; border-radius: 18px;
+  cursor: pointer; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+  position: relative; overflow: hidden;
+  min-height: 86px; transition: background 0.15s, border-color 0.15s;
+}
+.opt-btn:active:not(:disabled) { transform: scale(0.94); }
+.opt-emoji { font-size: clamp(2rem, 9.5vw, 3rem); line-height: 1; }
+.opt-ltr   { font-size: 0.66rem; font-weight: 800; color: #b0c0dc; letter-spacing: 1px; }
+.opt-check { position: absolute; top: 5px; right: 7px; font-size: 1rem; opacity: 0; }
+
+.opt-btn.correct { background:#e8f5e9; border-color:#66bb6a; animation: pop 0.28s ease; }
+.opt-btn.wrong   { background:#ffebee; border-color:#ef5350; animation: jiggle 0.32s ease; }
+.opt-btn.reveal  { background:#e8f5e9; border-color:#66bb6a; }
+.opt-btn.correct .opt-check,
+.opt-btn.wrong   .opt-check,
+.opt-btn.reveal  .opt-check { opacity: 1; }
+@keyframes pop    { 0%{transform:scale(1)} 40%{transform:scale(1.08)} 100%{transform:scale(1)} }
+@keyframes jiggle { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+/* Bottom */
+.q-bottom { flex-shrink: 0; padding: 6px 12px 8px; display: flex; flex-direction: column; gap: 7px; }
+.q-fb {
+  border-radius: 14px; padding: 10px 16px; font-weight: 700; font-size: 0.93rem;
+  display: flex; align-items: center; gap: 7px;
+  opacity: 0; transform: translateY(6px); transition: all 0.25s; min-height: 42px;
+}
+.q-fb.show { opacity: 1; transform: translateY(0); }
+.q-fb.ok  { background:#e8f5e9; color:#2e7d32; border: 2px solid #a5d6a7; }
+.q-fb.bad { background:#ffebee; color:#c62828; border: 2px solid #ef9a9a; }
+
+.q-next {
+  width: 100%; border: none; border-radius: 16px;
+  padding: 16px; font-family:'Baloo 2',cursive; font-size: 1.15rem;
+  font-weight: 800; cursor: pointer; color: white;
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15); min-height: 54px;
+}
+.q-next.show { opacity: 1; transform: translateY(0); pointer-events: all; }
+.q-next:active { transform: scale(0.97) !important; }
+
+.q-scorebar {
+  display: flex; justify-content: center; gap: 14px;
+  flex-shrink: 0; padding: 0 12px 7px;
+}
+.q-chip {
+  font-weight: 800; font-size: 0.86rem;
+  padding: 3px 12px; border-radius: 50px; background: #f5f7ff;
+  display: flex; align-items: center; gap: 4px;
+}
+.q-chip.ok  { color: #2e7d32; }
+.q-chip.bad { color: #c62828; }
+
+/* ── RESULTS ── */
+#resultsScreen {
+  background: white; align-items: center; justify-content: center;
+  text-align: center; padding: 28px 24px;
+}
+.r-emoji { font-size: 5rem; margin-bottom: 10px; animation: bounceIn 0.5s ease; }
+@keyframes bounceIn {
+  0%{transform:scale(0);opacity:0} 70%{transform:scale(1.15)} 100%{transform:scale(1);opacity:1}
+}
+.r-title { font-family:'Baloo 2',cursive; font-size: 2rem; color: #2d3a6b; }
+.r-score { font-size: 4rem; font-weight: 900; margin: 6px 0; }
+.r-stars { font-size: 2.2rem; margin-bottom: 8px; }
+.r-msg   { color: #6b7eb8; font-size: 0.95rem; margin-bottom: 28px; }
+.r-btns  { display: flex; gap: 12px; width: 100%; }
+.r-btn {
+  flex: 1; border: none; border-radius: 16px;
+  padding: 16px; font-family:'Baloo 2',cursive; font-size: 1.05rem; font-weight: 700;
+  cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+.r-btn:active { transform: scale(0.96); }
+.r-btn.primary   { background: linear-gradient(135deg,#5c6bc0,#7e57c2); color: white; }
+.r-btn.secondary { background: #f0f4ff; color: #5c6bc0; border: 2px solid #c5cdf0; }
+
+.slide-in { animation: slideUp 0.32s cubic-bezier(.22,1,.36,1); }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="homeScreen" class="screen active">
+  <div class="home-hdr">
+    <h1>🌟 Word Quiz</h1>
+    <p>Tap a topic to start!</p>
+    <div class="stars-pill">⭐ <span id="totalStars">0</span> stars</div>
+  </div>
+  <div class="topic-grid" id="topicGrid"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="quizScreen" class="screen">
+  <div class="q-topbar">
+    <button class="q-back" onclick="goHome()">← Back</button>
+    <span class="q-badge" id="topicBadge"></span>
+    <div class="q-stars">⭐ <span id="quizStars">0</span></div>
+  </div>
+  <div class="q-prog-wrap"><div class="q-prog-fill" id="progFill"></div></div>
+  <div class="q-word-area" id="wordArea">
+    <span class="q-lbl">Find the picture for...</span>
+    <div class="q-word-row">
+      <span class="q-word" id="wordDisplay">APPLE</span>
+      <button class="q-speak" id="speakBtn" onclick="speakWord()">🔊</button>
+    </div>
+  </div>
+  <div class="q-opts-wrap">
+    <div class="q-opts" id="optsGrid"></div>
+  </div>
+  <div class="q-bottom">
+    <div class="q-fb" id="feedback"><span id="fbIcon"></span><span id="fbText"></span></div>
+    <button class="q-next" id="nextBtn" onclick="nextQ()">NEXT ➜</button>
+  </div>
+  <div class="q-scorebar">
+    <div class="q-chip ok">✅ <span id="rightCount">0</span></div>
+    <div class="q-chip bad">❌ <span id="wrongCount">0</span></div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="resultsScreen" class="screen">
+  <div class="r-emoji" id="rEmoji">🎉</div>
+  <div class="r-title" id="rTitle">Amazing!</div>
+  <div class="r-score" id="rScore">8/8</div>
+  <div class="r-stars" id="rStars">⭐⭐⭐</div>
+  <p class="r-msg" id="rMsg"></p>
+  <div class="r-btns">
+    <button class="r-btn primary" onclick="playAgain()">🔄 Again</button>
+    <button class="r-btn secondary" onclick="goHome()">📚 Topics</button>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  { id:'weather', name:'Weather', icon:'⛅', cls:'t-weather', color:'#1565C0',
+    prog:'linear-gradient(90deg,#42a5f5,#1565c0)', prefix:'The weather is',
+    words:[{w:'SUNNY',e:'☀️'},{w:'RAINY',e:'🌧️'},{w:'SNOWY',e:'❄️'},{w:'CLOUDY',e:'☁️'},
+           {w:'STORMY',e:'⛈️'},{w:'FOGGY',e:'🌫️'},{w:'WINDY',e:'🌬️'},{w:'RAINBOW',e:'🌈'},
+           {w:'THUNDER',e:'🌩️'},{w:'HOT',e:'🌡️'},{w:'COLD',e:'🥶'},{w:'ICY',e:'🧊'}]},
+  { id:'fruit', name:'Fruit', icon:'🍎', cls:'t-fruit', color:'#c2185b',
+    prog:'linear-gradient(90deg,#f48fb1,#e91e63)', prefix:'This fruit is',
+    words:[{w:'APPLE',e:'🍎'},{w:'BANANA',e:'🍌'},{w:'CHERRY',e:'🍒'},{w:'PEACH',e:'🍑'},
+           {w:'AVOCADO',e:'🥑'},{w:'GRAPES',e:'🍇'},{w:'LEMON',e:'🍋'},{w:'MANGO',e:'🥭'},
+           {w:'ORANGE',e:'🍊'},{w:'PEAR',e:'🍐'},{w:'PINEAPPLE',e:'🍍'},{w:'STRAWBERRY',e:'🍓'},
+           {w:'WATERMELON',e:'🍉'},{w:'KIWI',e:'🥝'}]},
+  { id:'veggies', name:'Vegetables', icon:'🥕', cls:'t-veggies', color:'#2e7d32',
+    prog:'linear-gradient(90deg,#81c784,#2e7d32)', prefix:'This vegetable is',
+    words:[{w:'CARROT',e:'🥕'},{w:'ONION',e:'🧅'},{w:'POTATO',e:'🥔'},{w:'BROCCOLI',e:'🥦'},
+           {w:'PEPPER',e:'🫑'},{w:'AUBERGINE',e:'🍆'},{w:'CUCUMBER',e:'🥒'},{w:'SWEETCORN',e:'🌽'},
+           {w:'LETTUCE',e:'🥬'},{w:'MUSHROOM',e:'🍄'},{w:'GARLIC',e:'🧄'},{w:'TOMATO',e:'🍅'}]},
+  { id:'food', name:'Food', icon:'🍕', cls:'t-food', color:'#e64a19',
+    prog:'linear-gradient(90deg,#ffb74d,#e64a19)', prefix:'This food is',
+    words:[{w:'PIZZA',e:'🍕'},{w:'SANDWICH',e:'🥪'},{w:'SOUP',e:'🍲'},{w:'EGG',e:'🥚'},
+           {w:'PASTA',e:'🍝'},{w:'RICE',e:'🍚'},{w:'NOODLES',e:'🍜'},{w:'ICE CREAM',e:'🍦'},
+           {w:'CHOCOLATE',e:'🍫'},{w:'SAUSAGE',e:'🌭'},{w:'FISH',e:'🐟'},{w:'BREAD',e:'🍞'}]},
+  { id:'clothes', name:'Clothes', icon:'👗', cls:'t-clothes', color:'#00838f',
+    prog:'linear-gradient(90deg,#4dd0e1,#00838f)', prefix:'This is',
+    words:[{w:'T-SHIRT',e:'👕'},{w:'JEANS',e:'👖'},{w:'DRESS',e:'👗'},{w:'SHORTS',e:'🩳'},
+           {w:'CAP',e:'🧢'},{w:'SCARF',e:'🧣'},{w:'GLOVES',e:'🧤'},{w:'SOCKS',e:'🧦'},
+           {w:'HAT',e:'🎩'},{w:'JACKET',e:'🧥'},{w:'SHIRT',e:'👔'}]},
+  { id:'body', name:'My Body', icon:'🫀', cls:'t-body', color:'#6a1b9a',
+    prog:'linear-gradient(90deg,#ba68c8,#7b1fa2)', prefix:'Point to your',
+    words:[{w:'EAR',e:'👂'},{w:'LIPS',e:'👄'},{w:'HEART',e:'🫀'},{w:'HAND',e:'✋'},
+           {w:'NOSE',e:'👃'},{w:'EYES',e:'👀'},{w:'MOUTH',e:'😮'},{w:'TONGUE',e:'👅'},
+           {w:'FOOT',e:'🦶'},{w:'ARM',e:'💪'},{w:'LEG',e:'🦵'},{w:'BRAIN',e:'🧠'}]},
+  { id:'sweet', name:'Sweet Toppings', icon:'🍯', cls:'t-sweet', color:'#f57f17',
+    prog:'linear-gradient(90deg,#ffd54f,#ff8f00)', prefix:'The topping is',
+    words:[{w:'HONEY',e:'🍯'},{w:'BANANA',e:'🍌'},{w:'BLUEBERRIES',e:'🫐'},{w:'STRAWBERRIES',e:'🍓'},
+           {w:'CHOCOLATE',e:'🍫'},{w:'ORANGE',e:'🍊'},{w:'LEMON',e:'🍋'},{w:'MARSHMALLOWS',e:'🍡'},
+           {w:'JELLY BEANS',e:'🍬'},{w:'JAM',e:'🫙'},{w:'SUGAR',e:'🧁'},{w:'CINNAMON',e:'🌿'}]},
+];
+const COLOR_BG = {
+  't-weather':'#e3f2fd','t-fruit':'#fce4ec','t-veggies':'#e8f5e9',
+  't-food':'#fff3e0','t-clothes':'#e0f7fa','t-body':'#f3e5f5','t-sweet':'#fff8e1'
+};
+const PRAISES = ['Great job! 🎉','Awesome! ✨','You got it! 🌟','Brilliant! 💫','Superstar! ⭐','Perfect! 🏆'];
+const ROUND = 8;
+const LTRS = ['a','b','c'];
+
+let totalStars=0, topic=null, questions=[], qIdx=0, right=0, wrong=0, answered=false;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() {
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  buildHome();
+  showScreen('homeScreen');
+}
+
+function buildHome() {
+  document.getElementById('totalStars').textContent = totalStars;
+  const g = document.getElementById('topicGrid');
+  if (g.children.length) return; // already built
+  TOPICS.forEach(t => {
+    const d = document.createElement('div');
+    d.className = `topic-card ${t.cls}`;
+    d.innerHTML = `<span class="topic-icon">${t.icon}</span><span class="topic-name">${t.name}</span><span class="topic-count">${t.words.length} words</span>`;
+    d.onclick = () => startTopic(t);
+    g.appendChild(d);
+  });
+}
+
+function startTopic(t) {
+  topic=t; qIdx=0; right=0; wrong=0; answered=false;
+  questions = [...t.words].sort(()=>Math.random()-.5).slice(0, Math.min(ROUND, t.words.length));
+  document.getElementById('progFill').style.background = t.prog;
+  const sb = document.getElementById('speakBtn');
+  sb.style.background = `linear-gradient(135deg,${t.color},${t.color}99)`;
+  const badge = document.getElementById('topicBadge');
+  badge.textContent = `${t.icon} ${t.name}`;
+  badge.style.background = COLOR_BG[t.cls];
+  badge.style.color = t.color;
+  showScreen('quizScreen');
+  renderQ();
+}
+
+function renderQ() {
+  answered = false;
+  const q = questions[qIdx];
+  document.getElementById('wordDisplay').textContent = q.w;
+  document.getElementById('progFill').style.width = `${(qIdx/questions.length)*100}%`;
+  document.getElementById('quizStars').textContent = totalStars;
+  document.getElementById('rightCount').textContent = right;
+  document.getElementById('wrongCount').textContent = wrong;
+  document.getElementById('feedback').className = 'q-fb';
+  const nb = document.getElementById('nextBtn');
+  nb.className = 'q-next';
+  nb.style.background = `linear-gradient(135deg,${topic.color},${topic.color}cc)`;
+
+  // Animate word
+  const wa = document.getElementById('wordArea');
+  wa.style.animation='none'; void wa.offsetWidth; wa.style.animation='slideUp 0.3s ease';
+
+  // Build options
+  const others = topic.words.filter(w=>w.w!==q.w).sort(()=>Math.random()-.5);
+  const opts = [q, others[0], others[1]].sort(()=>Math.random()-.5);
+  const ci = opts.indexOf(q);
+
+  const grid = document.getElementById('optsGrid');
+  grid.style.animation='none'; void grid.offsetWidth; grid.style.animation='slideUp 0.35s ease';
+  grid.innerHTML='';
+  opts.forEach((opt,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-check" id="ck${i}"></span><span class="opt-emoji">${opt.e}</span><span class="opt-ltr">${LTRS[i]})</span>`;
+    btn.onclick = () => handle(i, ci, opts);
+    grid.appendChild(btn);
+  });
+
+  setTimeout(speakWord, 380);
+}
+
+function handle(chosen, ci, opts) {
+  if (answered) return;
+  answered = true;
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled=true);
+  const fb = document.getElementById('feedback');
+  const nb = document.getElementById('nextBtn');
+
+  if (chosen === ci) {
+    right++; totalStars++;
+    btns[chosen].classList.add('correct');
+    document.getElementById(`ck${chosen}`).textContent = '✅';
+    fb.className = 'q-fb ok show';
+    document.getElementById('fbText').textContent = PRAISES[Math.floor(Math.random()*PRAISES.length)];
+    navigator.vibrate && navigator.vibrate(40);
+  } else {
+    wrong++;
+    btns[chosen].classList.add('wrong');
+    document.getElementById(`ck${chosen}`).textContent = '❌';
+    btns[ci].classList.add('reveal');
+    document.getElementById(`ck${ci}`).textContent = '✅';
+    fb.className = 'q-fb bad show';
+    document.getElementById('fbText').textContent = `It's "${opts[ci].w}" ${opts[ci].e}`;
+    navigator.vibrate && navigator.vibrate([60,40,60]);
+  }
+
+  document.getElementById('quizStars').textContent = totalStars;
+  document.getElementById('rightCount').textContent = right;
+  document.getElementById('wrongCount').textContent = wrong;
+  document.getElementById('totalStars').textContent = totalStars;
+
+  nb.textContent = qIdx < questions.length-1 ? 'NEXT  ➜' : 'RESULTS  🏆';
+  setTimeout(() => nb.className = 'q-next show', 200);
+}
+
+function nextQ() {
+  qIdx++;
+  qIdx >= questions.length ? showResults() : renderQ();
+}
+
+function speakWord() {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${topic.prefix}... ${questions[qIdx].w.toLowerCase()}`);
+  u.lang='en-US'; u.rate=0.82; u.pitch=1.05;
+  const vv = window.speechSynthesis.getVoices();
+  const v = vv.find(v=>v.lang==='en-US'&&/google/i.test(v.name)) || vv.find(v=>v.lang==='en-US') || vv.find(v=>v.lang.startsWith('en'));
+  if (v) u.voice=v;
+  const btn = document.getElementById('speakBtn');
+  btn.classList.add('speaking');
+  u.onend = () => btn.classList.remove('speaking');
+  window.speechSynthesis.speak(u);
+}
+
+function showResults() {
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  const pct = Math.round((right/questions.length)*100);
+  const [emoji,title,msg] = pct===100 ? ['🏆','PERFECT!','Every word correct! Incredible! 🌟']
+    : pct>=87 ? ['🌟','Excellent!','Almost perfect — amazing work!']
+    : pct>=62 ? ['😊','Good Job!','You\'re getting better! Keep going!']
+    :           ['💪','Keep Trying!','Practice makes perfect! Try again.'];
+  const stars = Math.max(1, Math.round((pct/100)*3));
+  document.getElementById('rEmoji').textContent = emoji;
+  document.getElementById('rTitle').textContent = title;
+  document.getElementById('rScore').textContent = `${right}/${questions.length}`;
+  document.getElementById('rScore').style.color = topic.color;
+  document.getElementById('rStars').textContent = '⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('rMsg').textContent = msg;
+  const em = document.getElementById('rEmoji');
+  em.style.animation='none'; void em.offsetWidth; em.style.animation='bounceIn 0.5s ease';
+  showScreen('resultsScreen');
+}
+
+function playAgain() { startTopic(topic); }
+
+// INIT
+buildHome();
+window.speechSynthesis && (window.speechSynthesis.onvoiceschanged=()=>{});
+</script>
+</body>
+</html>
